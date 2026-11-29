@@ -1,0 +1,3 @@
+# the service itself uses only the standard library;
+# pyserial is needed to talk to a real Pico (not for --symulator)
+pyserial

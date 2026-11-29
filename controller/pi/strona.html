@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FVSP 3000</title>
+<style>
+  :root { --tlo: #14110c; --panel: #1f1a12; --tekst: #f2c14e; --slaby: #9a7b33; --akcent: #ffdf8a; --zly: #ff6b4a; --ramka: #5a4720; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--tlo); color: var(--tekst); font: 16px/1.4 "Courier New", ui-monospace, monospace; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; letter-spacing: 3px; margin: 8px 0 0; color: var(--akcent); }
+  .pod { color: var(--slaby); font-size: 12px; letter-spacing: 2px; margin-bottom: 16px; }
+  section { background: var(--panel); border: 1px solid var(--ramka); padding: 12px 14px; margin-bottom: 12px; }
+  .stan { font-size: 26px; letter-spacing: 2px; text-transform: uppercase; color: var(--akcent); }
+  .stan.blad { color: var(--zly); }
+  .kom { min-height: 1.4em; margin-top: 4px; }
+  .pasek { height: 22px; border: 1px solid var(--ramka); margin: 10px 0 6px; }
+  .pasek > div { height: 100%; width: 0; background: var(--tekst); transition: width .5s; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0; }
+  dt { color: var(--slaby); } dd { margin: 0; text-align: right; }
+  button, label.plik { font: inherit; color: var(--tlo); background: var(--tekst); border: 0; padding: 10px 14px; margin: 4px 6px 4px 0; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; display: inline-block; }
+  button.wazny { background: var(--akcent); } button.grozny { background: var(--zly); }
+  button:disabled { opacity: .35; cursor: default; }
+  input[type=file] { display: none; }
+  input[type=text], input[type=password] { font: inherit; color: var(--akcent); background: var(--tlo); border: 1px solid var(--ramka); padding: 8px; width: 100%; margin: 2px 0 8px; }
+  summary { cursor: pointer; color: var(--slaby); }
+  .ukryte { display: none; }
+  #wynik { color: var(--slaby); min-height: 1.4em; margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FVSP 3000</h1>
+  <div class="pod">FLAT VINTAGE SAND PLOTTER</div>
+  <div id="praca">
+  <section>
+    <div id="stan" class="stan">…</div>
+    <div id="kom" class="kom"></div>
+  </section>
+  <section>
+    <div id="zadanie">—</div>
+    <div class="pasek"><div id="pasek"></div></div>
+    <dl>
+      <dt data-t="sciezka"></dt><dd id="sciezka">—</dd>
+      <dt data-t="czas"></dt><dd id="czas">—</dd>
+      <dt data-t="pisak"></dt><dd id="pisak">—</dd>
+      <dt data-t="polozenie"></dt><dd id="polozenie">—</dd>
+      <dt data-t="ruch"></dt><dd id="ruch">—</dd>
+    </dl>
+  </section>
+  <section id="przyciski"></section>
+  <section>
+    <label class="plik"><span data-t="wgraj"></span><input type="file" id="plik" accept=".fvsp"></label>
+    <div id="wynik"></div>
+  </section>
+  </div>
+  <section id="dostep" class="ukryte">
+    <details id="dostepRozwin">
+      <summary data-t="dostep"></summary>
+      <p id="dostepInfo"></p>
+      <form id="dostepForm">
+        <label><span data-t="login"></span><input type="text" id="nLogin" autocomplete="username"></label>
+        <label><span data-t="haslo"></span><input type="password" id="nHaslo" autocomplete="new-password"></label>
+        <label><span data-t="haslo2"></span><input type="password" id="nHaslo2" autocomplete="new-password"></label>
+        <button class="wazny" data-t="zapisz"></button>
+      </form>
+      <div id="dostepWynik"></div>
+    </details>
+  </section>
+</main>
+<script>
+const PL = navigator.language.toLowerCase().startsWith("pl");
+const T = PL ? {
+  sciezka: "Ścieżka", czas: "Czas", pisak: "Pisak", polozenie: "Położenie", ruch: "Prędkości", poBaz: "start po bazowaniu",
+  dostep: "Login i hasło", login: "Login", haslo: "Nowe hasło", haslo2: "Powtórz hasło", zapisz: "Zapisz",
+  rozne: "Hasła się różnią.", pierwsze: "Ploter ma jeszcze hasło fabryczne. Ustaw własne hasło (login też możesz zmienić), żeby zacząć.",
+  zmienione: "Zapisane. Zaloguj się nowymi danymi.", zaloguj: "Wymagane logowanie. Odśwież stronę.", wgraj: "Wgraj zadanie (.fvsp)",
+  brak: "brak zadania", z: "z", szac: "szac.", wgrano: "Wgrano", sciezek: "ścieżek", brakLacza: "brak połączenia z ploterem",
+  stany: { niezbazowany: "niezbazowany", bazowanie: "bazowanie", gotowy: "gotowy", rysuje: "rysuje", pauza: "pauza", zmiana_pisaka: "zmiana pisaka", blad: "błąd" },
+  pol: { bazuj: "Bazuj", start: "Start", pauza: "Pauza", wznow: "Wznów", przerwij: "Przerwij", potwierdz_pisak: "Pisak założony", kasuj_blad: "Kasuj błąd" }
+} : {
+  sciezka: "Path", czas: "Time", pisak: "Pen", polozenie: "Position", ruch: "Speeds", poBaz: "starts after homing",
+  dostep: "Login and password", login: "Login", haslo: "New password", haslo2: "Repeat password", zapisz: "Save",
+  rozne: "The passwords differ.", pierwsze: "The plotter still has the factory password. Set your own password (you can change the login too) to begin.",
+  zmienione: "Saved. Log in with the new credentials.", zaloguj: "Login required. Reload the page.", wgraj: "Upload job (.fvsp)",
+  brak: "no job", z: "of", szac: "est.", wgrano: "Uploaded", sciezek: "paths", brakLacza: "no connection to the plotter",
+  stany: { niezbazowany: "not homed", bazowanie: "homing", gotowy: "ready", rysuje: "drawing", pauza: "paused", zmiana_pisaka: "pen change", blad: "error" },
+  pol: { bazuj: "Home", start: "Start", pauza: "Pause", wznow: "Resume", przerwij: "Abort", potwierdz_pisak: "Pen fitted", kasuj_blad: "Clear error" }
+};
+const DOSTEPNE = { niezbazowany: ["bazuj"], bazowanie: ["przerwij"], gotowy: ["start", "bazuj"], rysuje: ["pauza", "przerwij"],
+                   pauza: ["wznow", "przerwij"], zmiana_pisaka: ["potwierdz_pisak", "przerwij"], blad: ["kasuj_blad"] };
+const $ = id => document.getElementById(id);
+let zegar = null;
+document.querySelectorAll("[data-t]").forEach(e => e.textContent = T[e.dataset.t]);
+const mmss = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + " h " : "") + m + " min " + (s % 60) + " s"; };
+
+function pokaz(s) {
+  $("stan").textContent = T.stany[s.stan] || s.stan;
+  $("stan").className = "stan" + (s.stan === "blad" ? " blad" : "");
+  $("kom").textContent = s.komunikat || (s.start_po_bazowaniu ? T.poBaz : "");
+  $("ruch").textContent = `${s.ruch.profil ? s.ruch.profil + ": " : ""}${s.ruch.v_rys} / ${s.ruch.v_jazda} mm/s`;
+  $("zadanie").textContent = s.zadanie || (s.sciezek ? "—" : T.brak);
+  $("pasek").style.width = (100 * s.postep).toFixed(1) + "%";
+  $("sciezka").textContent = s.sciezek ? `${s.sciezka} ${T.z} ${s.sciezek} (${(100 * s.postep).toFixed(0)}%)` : "—";
+  $("czas").textContent = s.sciezek ? `${mmss(s.czas_s)} / ${T.szac} ${mmss(s.czas_szacowany_s)}` : "—";
+  $("pisak").textContent = s.pisak_do_zalozenia ? `→ ${s.pisak_do_zalozenia}` : (s.pisak || "—");
+  $("polozenie").textContent = `X ${s.x_mm.toFixed(1)}  Y ${s.y_mm.toFixed(1)}  Z ${s.z_mm.toFixed(1)}`;
+  const p = $("przyciski"), chce = (DOSTEPNE[s.stan] || []).filter(n => n !== "start" || s.sciezek);
+  if (p.dataset.dla !== chce.join()) {
+    p.dataset.dla = chce.join();
+    p.replaceChildren(...chce.map(n => {
+      const b = document.createElement("button");
+      b.textContent = T.pol[n];
+      b.className = n === "przerwij" ? "grozny" : (n === "start" || n === "potwierdz_pisak" ? "wazny" : "");
+      b.onclick = () => polecenie(n);
+      return b;
+    }));
+  }
+}
+async function odswiez() {
+  try {
+    const r = await fetch("/api/stan");
+    if (r.status === 401 || r.status === 429) {     // zle albo nieaktualne haslo: nie ponawiaj co sekunde, bo ploter zablokuje adres
+      clearInterval(zegar);
+      $("stan").textContent = "…";
+      $("kom").textContent = r.status === 429 ? (await r.json()).blad : T.zaloguj;
+      return;
+    }
+    pokaz(await r.json());
+  }
+  catch (e) { $("stan").textContent = "…"; $("kom").textContent = T.brakLacza; }
+}
+async function polecenie(n) {
+  const r = await fetch("/api/polecenie/" + n, { method: "POST" });
+  if (!r.ok) $("wynik").textContent = (await r.json()).blad;
+  odswiez();
+}
+$("plik").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = await fetch("/api/zadanie", { method: "POST", body: await f.text() });
+  const j = await r.json();
+  $("wynik").textContent = r.ok ? `${T.wgrano}: ${j.nazwa || f.name}, ${j.sciezek} ${T.sciezek}` : j.blad;
+  e.target.value = "";
+  odswiez();
+};
+$("dostepForm").onsubmit = async e => {
+  e.preventDefault();
+  if ($("nHaslo").value !== $("nHaslo2").value) { $("dostepWynik").textContent = T.rozne; return; }
+  const r = await fetch("/api/dostep", { method: "POST", body: JSON.stringify({ login: $("nLogin").value, haslo: $("nHaslo").value }) });
+  if (!r.ok) { $("dostepWynik").textContent = (await r.json()).blad; return; }
+  $("dostepWynik").textContent = T.zmienione;
+  clearInterval(zegar);                             // stare haslo juz nie dziala
+  setTimeout(() => location.reload(), 1200);        // przegladarka zapyta o nowy login i haslo
+};
+(async () => {
+  let d = { wlaczone: false, wymagana_zmiana: false };
+  try { d = await (await fetch("/api/dostep")).json(); } catch (e) {}
+  if (d.wlaczone) { $("dostep").classList.remove("ukryte"); $("nLogin").value = d.login; }
+  if (d.wymagana_zmiana) {                          // haslo fabryczne: tylko formularz nowego hasla
+    $("praca").classList.add("ukryte");
+    $("dostepRozwin").open = true;
+    $("dostepInfo").textContent = T.pierwsze;
+    return;
+  }
+  odswiez();
+  zegar = setInterval(odswiez, 1000);
+})();
+</script>
+</body>
+</html>

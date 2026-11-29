@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# local settings, created at run time
+# (window layout and plotter address; login and password hash of the plotter service)
+desktop/fvsp_pisaki.json
+controller/pi/fvsp_ustawienia.json
+
+# exporter output saved next to a plan
+examples/*.fvsp
+examples/*.svg
+
+# KiCad
+*-backups/
+*.kicad_prl
+fp-info-cache
+*.lck
+
+# editors and operating systems
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
